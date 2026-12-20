@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Health Assistant</title>
+<style>
+:root{--ink:#16302A;--mute:#5E766F;--green:#1E8E63;--green-d:#14694A;--mint:#E3F4EC;--line:#D5E5DD;--rose:#B3363F;--gold:#F2B01E}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans Kannada",sans-serif;color:var(--ink);
+  background:linear-gradient(160deg,#E8F5EE 0%,#F4F9F6 55%,#E4F0F6 100%);display:flex;align-items:center;justify-content:center;padding:16px}
+.card{width:100%;max-width:520px;height:min(680px,calc(100vh - 32px));background:#fff;border-radius:22px;box-shadow:0 18px 50px rgba(20,60,45,.18);
+  display:flex;flex-direction:column;padding:20px 20px 16px;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px}
+h1{font-size:26px;margin:0;font-weight:700;letter-spacing:-.3px;flex:1;display:flex;align-items:center;gap:10px}
+.mode{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;border:1px solid var(--gold);background:#FFF6DD;color:#8a5a00}
+.mode.live{border-color:var(--green);background:var(--mint);color:var(--green-d)}
+.icon{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:16px;cursor:pointer;display:grid;place-items:center}
+.icon:hover{border-color:var(--green)}
+.tip{font-size:14px;color:var(--mute);margin:6px 0 10px;min-height:20px}
+.tip b{color:var(--ink)}
+#chat{flex:1;overflow-y:auto;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;background:#FAFDFB}
+.msg{max-width:88%;padding:10px 14px;border-radius:14px;line-height:1.55;font-size:14.5px;white-space:pre-wrap;word-wrap:break-word}
+.bot{background:var(--mint);align-self:flex-start;border-bottom-left-radius:4px}
+.me{background:var(--green);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.err{background:#FDECEE;border:1px solid var(--rose);color:#7a1d25;align-self:flex-start}
+.sos{background:var(--rose);color:#fff;align-self:stretch;max-width:100%;font-weight:600}
+.msg code{background:rgba(0,0,0,.07);padding:1px 5px;border-radius:5px;font-size:.92em}
+.copy{border:0;background:none;color:var(--mute);font-size:11.5px;padding:6px 0 0;cursor:pointer;display:block}
+.copy:hover{color:var(--green-d)}
+.sugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.sugs button{border:1px dashed var(--green);background:#fff;color:var(--green-d);border-radius:99px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+.sugs button:hover{background:var(--mint)}
+.dots span{display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:var(--green);animation:b 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.dots span{animation:none}}
+form{display:flex;gap:8px;margin-top:12px;align-items:stretch}
+input.q{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;font-size:14.5px;color:var(--ink);background:#fff}
+button{font:inherit}
+.send{border:0;border-radius:12px;background:var(--green);color:#fff;font-weight:600;padding:0 18px;cursor:pointer}
+.send:hover{background:var(--green-d)}
+.send:disabled{opacity:.55;cursor:wait}
+.mic{width:44px;border:0;border-radius:12px;background:var(--green);color:#fff;font-size:17px;cursor:pointer}
+.mic.on{background:var(--rose);animation:p 1s infinite}
+@keyframes p{50%{opacity:.6}}
+.bin{width:40px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:16px;cursor:pointer}
+.bin:hover{border-color:var(--rose)}
+input:focus,button:focus-visible{outline:3px solid rgba(30,142,99,.35);outline-offset:1px}
+.foot{font-size:11.5px;color:var(--mute);text-align:center;margin-top:9px}
+dialog{border:0;border-radius:16px;padding:22px;max-width:420px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(22,48,42,.5)}
+dialog h3{margin:0 0 4px}
+label{display:block;font-size:13px;font-weight:600;margin:14px 0 5px}
+dialog input,dialog select{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;margin-top:18px;justify-content:flex-end}
+.ghost{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;color:var(--ink)}
+.hint{font-size:12.5px;color:var(--mute);margin-top:6px}
+@media (max-width:540px){body{padding:0}.card{height:100vh;max-width:none;border-radius:0}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top">
+    <h1><span aria-hidden="true">🧠</span> AI Health Assistant</h1>
+    <span id="mode" class="mode">Demo</span>
+    <button class="icon" id="openSet" title="Settings" aria-label="Settings">⚙</button>
+  </div>
+  <div class="tip" id="tip">💡 Tip: Loading…</div>
+
+  <div id="chat" aria-live="polite"></div>
+
+  <form id="f">
+    <input class="q" id="q" type="text" placeholder="Ask a health question…" autocomplete="off">
+    <button class="send" id="sendBtn" type="submit">Send</button>
+    <button class="mic" id="mic" type="button" title="Speak your question" aria-label="Voice input">🎤</button>
+    <button class="bin" id="clear" type="button" title="Clear chat" aria-label="Clear chat">🗑</button>
+  </form>
+  <div class="foot">General information only, not medical advice. Emergency: call 108 / 112.</div>
+</div>
+
+<dialog id="set">
+  <h3>Settings</h3>
+  <div class="hint">Your key is saved only in this browser and sent only to the provider you choose.</div>
+  <label for="prov">AI provider</label>
+  <select id="prov">
+    <option value="openai">OpenAI (ChatGPT) – paid</option>
+    <option value="gemini">Google Gemini – free key</option>
+    <option value="groq">Groq (Llama) – free key</option>
+  </select>
+  <div class="hint" id="provHint"></div>
+  <label for="key">API key</label>
+  <input id="key" type="password" placeholder="Paste your API key" autocomplete="off">
+  <label for="model">Model</label>
+  <input id="model" list="models" autocomplete="off">
+  <datalist id="models"></datalist>
+  <div class="hint">No key? Demo mode answers only a few built-in topics.</div>
+  <div class="row">
+    <button class="ghost" id="test" type="button">Test key</button>
+    <button class="ghost" id="cancel" type="button">Close</button>
+    <button class="send" id="save" type="button" style="padding:9px 20px">Save</button>
+  </div>
+  <div class="hint" id="testOut"></div>
+</dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const TIPS=["Drink 6–8 glasses of water a day.","Sleep 7–9 hours to help your body recover.","Walk or exercise for about 30 minutes most days.","Wash your hands with soap before meals.","Eat fruits and vegetables of different colours daily.","Take short screen breaks: look far away every 20 minutes."];
+const SUGS=["What to do for fever?","How to prevent dehydration?","First aid for a minor burn","How can I sleep better?"];
+const PROV={
+ openai:{name:"OpenAI",url:"https://api.openai.com/v1",model:"gpt-4o-mini",models:["gpt-4o-mini","gpt-4.1-mini","gpt-4o"],hint:"Get a key at platform.openai.com → API keys (needs some credit)."},
+ gemini:{name:"Gemini",url:"https://generativelanguage.googleapis.com/v1beta/openai",model:"gemini-2.0-flash",models:["gemini-2.0-flash","gemini-2.5-flash","gemini-1.5-flash"],hint:"Free key at aistudio.google.com → Get API key (needs only a Google account)."},
+ groq:{name:"Groq",url:"https://api.groq.com/openai/v1",model:"llama-3.3-70b-versatile",models:["llama-3.3-70b-versatile","llama-3.1-8b-instant"],hint:"Free key at console.groq.com → API Keys (sign in with Google)."}
+};
+let S={hist:[],busy:false,key:"",prov:"openai",model:"gpt-4o-mini"};
+try{S.key=localStorage.getItem("hx_key")||"";S.prov=localStorage.getItem("hx_prov")||"openai";if(!PROV[S.prov])S.prov="openai";S.model=localStorage.getItem("hx_model")||PROV[S.prov].model}catch(e){}
+
+/* tips */
+let ti=0;function tip(){$("#tip").innerHTML="💡 <b>Tip:</b> "+TIPS[ti%TIPS.length];ti++}
+tip();setInterval(tip,7000);
+
+const chat=$("#chat");
+function esc(t){return t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+function md(t){return esc(t).replace(/`([^`\n]+)`/g,"<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>")}
+function status(){const m=$("#mode");if(S.key){m.textContent="Live · "+PROV[S.prov].name;m.className="mode live"}else{m.textContent="Demo";m.className="mode"}}
+function add(role,text){const d=document.createElement("div");d.className="msg "+role;d.innerHTML=md(text);chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+function copyBtn(d){const b=document.createElement("button");b.className="copy";b.textContent="Copy";
+  b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(d.dataset.raw||"");b.textContent="Copied ✓";setTimeout(()=>b.textContent="Copy",1200)};d.appendChild(b)}
+function start(){
+  chat.innerHTML="";
+  const g=add("bot","Hello! I'm your personal health assistant. How can I help?");
+  const s=document.createElement("div");s.className="sugs";
+  SUGS.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{$("#q").value=t;$("#f").requestSubmit()};s.appendChild(b)});
+  g.appendChild(s);
+}
+function setBusy(v){S.busy=v;$("#sendBtn").disabled=v}
+
+/* emergency detection */
+const EMERG=/chest pain|can.?t breathe|difficulty breathing|unconscious|not breathing|stroke|seizure|heavy bleeding|snake ?bite|poison|overdose|ಎದೆ ?ನೋವು|ಉಸಿರಾಟದ ತೊಂದರೆ|ಪ್ರಜ್ಞೆ ತಪ್ಪ|ಪ್ರಜ್ಞಾಹೀನ|ಫಿಟ್ಸ್|ಹಾವು ಕಚ್ಚ|ವಿಷ|ತುಂಬಾ ರಕ್ತ/i;
+const SELF=/suicide|kill myself|end my life|self.?harm|ಆತ್ಮಹತ್ಯೆ|ಸಾಯಬೇಕು/i;
+function urgent(q){
+  if(SELF.test(q)){add("sos","💛 You are not alone. Please talk to someone now. Free 24x7 support in India: Tele-MANAS 14416. If in immediate danger, call 112.");return true}
+  if(EMERG.test(q)){add("sos","🚨 This may be an emergency. Call 108 (ambulance) or 112 now, or go to the nearest hospital.");return true}
+  return false;
+}
+
+/* demo knowledge */
+const KB=[
+ {re:/fever|temperature|ಜ್ವರ|jwara|jvara|jwar\b/i,a:"**Fever**\nFever means your body is fighting an infection.\n\n**At home:** rest, plenty of fluids (water, ORS, coconut water), light clothing, and track the temperature.\n\n**See a doctor if:** fever lasts over 3 days, is above 39.4°C (103°F), occurs in an infant, or comes with severe headache, stiff neck, rash or breathing difficulty.\n\nAsk a doctor or pharmacist for medicine doses."},
+ {re:/dehydrat|\bwater\b|hydrat|neeru|ors\b|diarrh|loose motion|ನಿರ್ಜಲ|ಭೇದಿ|bhedi|nirjala/i,a:"**Preventing dehydration**\n• Sip water through the day; pale yellow urine is a good sign\n• Use ORS during diarrhoea, vomiting, heat or exercise\n• Coconut water, buttermilk and fruits help\n\n**Warning signs:** intense thirst, dry mouth, dizziness, dark or little urine.\n\n**See a doctor:** blood in stool, cannot keep fluids down, or severe diarrhoea in children and elders."},
+ {re:/head\s?ache|head pain|migraine|ತಲೆ ?ನೋವು|th?ale\s*n[oō]+v+u|th?ale\s*nov/i,a:"**Headache**\nCommon causes: poor sleep, dehydration, stress, screen time, skipped meals.\n\n**Self-care:** drink water, rest in a quiet room, take screen breaks, eat and sleep on time.\n\n**See a doctor urgently if:** sudden severe headache, fever with stiff neck, vision changes, slurred speech, weakness, or pain after a head injury."},
+ {re:/burn|scald|ಸುಟ್ಟ|sutta/i,a:"**First aid for burns**\n1. Hold under cool running water for about 20 minutes\n2. Gently remove rings and tight clothing before swelling\n3. Cover loosely with a clean cloth or cling film\n\n**Do NOT:** apply ice, butter, toothpaste or turmeric, or burst blisters.\n\n**Go to hospital:** large burns, face/hands/feet, chemical or electrical burns, or any burn in a child. Severe: call 108."},
+ {re:/sleep|insomnia|ನಿದ್ದೆ|ನಿದ್ರೆ|nidde|nidre|nidra/i,a:"**Better sleep**\n• Keep a fixed sleep and wake time (adults need 7–9 hours)\n• No screens 1 hour before bed\n• Less tea/coffee in the evening\n• Dark, quiet, cool room\n• Daylight and exercise during the day\n\nIf sleep trouble lasts for weeks, see a doctor."},
+ {re:/bmi|weight|obes|ತೂಕ/i,a:"**BMI**\nBMI = weight (kg) ÷ height² (m)\nExample: 60 kg, 1.65 m → about 22.0\n\nAsian cut-offs used in India:\n• Below 18.5: underweight\n• 18.5–22.9: normal\n• 23–24.9: overweight\n• 25 or more: obese\n\nBMI is only an estimate; muscle, age and waist size also matter."},
+ {re:/cold|cough|sore throat|runny nose|ಶೀತ|ಕೆಮ್ಮು|shita|kemmu|gala novu/i,a:"**Cold and cough**\nMost colds are viral and settle in about 5–7 days.\n\n**Self-care:** rest, warm fluids, steam inhalation, warm salt-water gargles, and enough sleep.\n\n**See a doctor if:** symptoms last over 10 days, fever stays high, breathing is difficult or wheezy, chest pain, or cough with blood or thick yellow-green phlegm for several days."},
+ {re:/stomach|acidity|gastric|gas\b|indigestion|vomit|nausea|ಹೊಟ್ಟೆ|hotte|vanti/i,a:"**Stomach pain, acidity and indigestion**\n• Eat small, regular meals; avoid very spicy, oily or late-night food\n• Sip water; ORS if you are vomiting or have loose motions\n• Avoid lying down right after eating\n\n**See a doctor urgently if:** severe or worsening pain, repeated vomiting, blood in vomit or stool, black stools, pain with high fever, or a hard swollen belly."},
+ {re:/diabet|sugar|blood pressure|\bbp\b|hypertens|ಮಧುಮೇಹ|ಬಿಪಿ|madhumeha/i,a:"**Diabetes and blood pressure: healthy habits**\n• Choose whole grains, millets, dals, vegetables and fruits; cut down sugary drinks and sweets\n• Limit salt and fried foods\n• Walk about 30 minutes most days, and keep a healthy weight\n• Do not smoke; limit alcohol\n• Get sugar and BP checked regularly, especially with a family history\n\nMedicines and targets differ for every person, so follow your doctor's advice."},
+ {re:/back pain|neck pain|body pain|joint|backache|ಬೆನ್ನು|benn?u novu/i,a:"**Back and neck pain**\n• Fix your sitting posture and take a short walk every 30–45 minutes\n• Gentle stretching and light walking help; avoid long bed rest\n• A warm compress can ease stiff muscles\n\n**See a doctor if:** pain follows an injury, lasts over 2 weeks, spreads down the leg, or comes with numbness, weakness, fever, or trouble passing urine."},
+ {re:/stress|anxiety|tension|exam fear|worried|ಒತ್ತಡ|ಆತಂಕ|otthada/i,a:"**Managing stress and anxiety**\n• Break work into small steps and take short breaks\n• Deep breathing: breathe in for 4 counts, out for 6, for a few minutes\n• Sleep on time, eat regularly, and move your body daily\n• Talk to a friend, family member or teacher\n\nIf worry or low mood lasts for weeks or affects daily life, please talk to a doctor or counsellor. Free support in India: Tele-MANAS 14416."},
+ {re:/life ?style|healthy life|healthy living|healthy habit|habits|wellness|stay healthy|stay fit|be healthy|diet|exercise|workout|yoga|healthy food|nutrition|fitness|ಜೀವನ ?ಶೈಲಿ|ಆರೋಗ್ಯಕರ|ಆಹಾರ|vyayama|ahara|jeevana ?shaili|arogya/i,a:"**Everyday healthy habits**\n• Fill half your plate with vegetables and fruits; add dal, curd, eggs or sprouts for protein\n• Prefer home-cooked food; limit chips, sweets and cold drinks\n• Exercise about 150 minutes a week (brisk walking, cycling, yoga)\n• Drink enough water and sleep 7–9 hours\n• Avoid tobacco and limit alcohol"},
+ {re:/chatbot|openai|gpt|llm|how.*work/i,a:"**How this chatbot works**\n1. You type or speak a health question\n2. It scans for emergency words and shows a 108/112 alert\n3. It sends the question with a safety-focused system prompt to the OpenAI API (streaming)\n4. Safety rules: no diagnosis, no medicine doses, advises a doctor when needed\n\nWithout an API key it uses built-in Demo answers."}
+];
+async function demo(q){
+  const hit=KB.find(k=>k.re.test(q));
+  const txt=hit?hit.a+"\n\n(This is a built-in Demo answer, not the real AI. Click ⚙ and add an API key for full AI answers.)":"I'm in Demo mode (no API key), so I only know common topics: fever, headache, cold and cough, stomach pain, dehydration/ORS, burns, sleep, BMI, diabetes/BP habits, back pain, stress, healthy diet, and how this chatbot works. To get answers to ANY question, click ⚙ Settings, choose a provider (Gemini and Groq keys are free) and paste your API key.";
+  const d=add("bot","");let out="";
+  for(const ch of txt){out+=ch;if(out.length%3===0){d.innerHTML=md(out);chat.scrollTop=chat.scrollHeight;await new Promise(r=>setTimeout(r,8))}}
+  d.innerHTML=md(out);d.dataset.raw=out;copyBtn(d);return out;
+}
+
+/* live OpenAI */
+const SYS="You are 'AI Health Assistant', a caring health-information assistant for people in India. Reply in the language the user writes in (English by default; Kannada if they write Kannada). Be clear, calm and concise, using short paragraphs or numbered steps. STRICT SAFETY RULES: general educational information only. Never diagnose. Never give medicine names with doses and never prescribe; say to ask a doctor or pharmacist. Always mention red-flag symptoms that need a doctor. For emergencies (chest pain, breathing trouble, stroke signs, unconsciousness, heavy bleeding, poisoning, snake bite) tell them to call 108 or 112 immediately. For self-harm or suicidal thoughts respond with warmth and share Tele-MANAS 14416. If unsure, say so.";
+async function live(){
+  const d=add("bot","");d.innerHTML='<span class="dots"><span></span><span></span><span></span></span>';
+  let res;
+  try{res=await fetch(PROV[S.prov].url+"/chat/completions",{method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+S.key},
+    body:JSON.stringify({model:S.model,messages:[{role:"system",content:SYS},...S.hist.slice(-12)],stream:true,temperature:0.4})});
+  }catch(e){d.remove();throw new Error("Network error. Check your internet connection.")}
+  if(!res.ok){d.remove();let m="";try{m=(await res.json()).error.message}catch(e){}
+    if(res.status===401)throw new Error("API key is invalid for "+PROV[S.prov].name+". Open ⚙ Settings and check the provider and key.");
+    if(res.status===429)throw new Error("Rate limit reached or no credits left on this key. "+m);
+    throw new Error("OpenAI error "+res.status+". "+m)}
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf="",out="";
+  while(true){
+    const {done,value}=await rd.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});const lines=buf.split("\n");buf=lines.pop();
+    for(const ln of lines){if(!ln.startsWith("data: "))continue;const p=ln.slice(6).trim();if(p==="[DONE]")continue;
+      try{const t=JSON.parse(p).choices[0].delta.content;if(t){out+=t;d.innerHTML=md(out);chat.scrollTop=chat.scrollHeight}}catch(e){}}
+  }
+  d.innerHTML=md(out||"(empty reply)");d.dataset.raw=out;copyBtn(d);return out;
+}
+
+/* events */
+$("#f").addEventListener("submit",async e=>{
+  e.preventDefault();if(S.busy)return;
+  const q=$("#q").value.trim();if(!q)return;
+  $("#q").value="";add("me",q);S.hist.push({role:"user",content:q});setBusy(true);
+  const u=urgent(q);
+  try{
+    if(u&&!S.key){S.hist.pop()}
+    else{const a=S.key?await live():await demo(q);S.hist.push({role:"assistant",content:a})}
+  }catch(err){S.hist.pop();add("err","⚠ "+err.message)}
+  setBusy(false);$("#q").focus();
+});
+$("#clear").onclick=()=>{S.hist=[];start()};
+
+/* voice input */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+$("#mic").onclick=()=>{
+  if(!SR){add("err","⚠ Voice input is not supported in this browser. Please use Google Chrome.");return}
+  if(rec){rec.stop();return}
+  rec=new SR();rec.lang="en-IN";rec.interimResults=false;
+  $("#mic").classList.add("on");
+  rec.onresult=ev=>{$("#q").value=ev.results[0][0].transcript;$("#f").requestSubmit()};
+  rec.onerror=ev=>{add("err","⚠ Voice input error: "+ev.error+(ev.error==="not-allowed"?". Allow microphone access in the browser.":""))};
+  rec.onend=()=>{$("#mic").classList.remove("on");rec=null};
+  rec.start();
+};
+
+/* settings */
+function fillProv(resetModel){
+  const P=PROV[$("#prov").value];
+  $("#provHint").textContent=P.hint;
+  $("#models").innerHTML=P.models.map(m=>'<option value="'+m+'">').join("");
+  if(resetModel)$("#model").value=P.model;
+}
+$("#prov").onchange=()=>fillProv(true);
+$("#openSet").onclick=()=>{$("#prov").value=S.prov;fillProv(false);$("#key").value=S.key;$("#model").value=S.model;$("#testOut").textContent="";$("#set").showModal()};
+$("#mode").onclick=()=>$("#openSet").click();$("#mode").style.cursor="pointer";$("#mode").title="Open settings";
+$("#cancel").onclick=()=>$("#set").close();
+$("#save").onclick=()=>{S.key=$("#key").value.trim();S.prov=$("#prov").value;S.model=$("#model").value.trim()||PROV[S.prov].model;
+  try{localStorage.setItem("hx_key",S.key);localStorage.setItem("hx_prov",S.prov);localStorage.setItem("hx_model",S.model)}catch(e){}
+  status();$("#set").close()};
+$("#test").onclick=async()=>{
+  const k=$("#key").value.trim(),o=$("#testOut"),P=PROV[$("#prov").value];if(!k){o.textContent="Enter a key first.";return}
+  o.textContent="Testing…";
+  try{const r=await fetch(P.url+"/models",{headers:{Authorization:"Bearer "+k}});
+    o.textContent=r.ok?"✓ Key works with "+P.name+".":(r.status===401||r.status===403?"✗ Invalid key for "+P.name+".":"✗ Error "+r.status)}
+  catch(e){o.textContent="✗ Network error. Check your internet."}
+};
+status();start();
+</script>
+</body>
+</html>
